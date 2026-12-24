@@ -1,4 +1,4 @@
-name: Deploy Day 3 Eval Report to GitHub Pages
+name: Deploy Day 4 Self-Correcting Pipeline to GitHub Pages
 
 on:
   push:
