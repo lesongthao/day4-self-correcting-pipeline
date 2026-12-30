@@ -1,0 +1,79 @@
+{
+  "schema": "day4-repair-report/v1",
+  "day": 4,
+  "ui_style_code": "kit-05-flowbite-ops",
+  "title": "Đường ống sáng tạo tự sửa lỗi 3 tầng 0-Credit-First cho Cocoon Bí Đao",
+  "upstream": {
+    "source_mode": "LIVE_DAY1_DAY2_DAY3_CONTRACTS",
+    "day1": {
+      "brand_name": "Cocoon Vietnam",
+      "sku_codes": [
+        "CCN-WM-MW500",
+        "CCN-WM-CL140",
+        "CCN-WM-SR70N7"
+      ],
+      "net_credit_spent": 314,
+      "live_image_delta_e00": 11.621
+    },
+    "day2": {
+      "confirmed_count": 10,
+      "probes_executed": 4,
+      "probe_credits_spent": 167.0,
+      "text_credits": 30.0,
+      "agent_credits": 88.0,
+      "probe01_rewrite_credits": 17.0,
+      "probe03_cot_leak": "Hmm, need to be under 16 words...",
+      "probe04_tool_trace": "Đã đọc /resources/brand/guidelines.md"
+    },
+    "day3": {
+      "schema": "day3-video-eval-contract/v1",
+      "judge_v2_kappa": 1.0,
+      "backlog_count": 8
+    }
+  },
+  "summary_metrics": {
+    "backlog_processed": 8,
+    "repaired_verified_pass": 7,
+    "zero_credit_repaired": 5,
+    "hitl_escalated": 1,
+    "total_repair_credits": 105.0,
+    "naive_full_rerun_credits": 2512.0,
+    "credit_saving_pct": 95.82,
+    "idempotency_replay_hits": 8
+  },
+  "circuit_breaker_policy": {
+    "max_retries": 2,
+    "budget_cap_credits": 120.0,
+    "stop_on_repeated_gate_failure": true,
+    "timeout_action": "ESCALATE_HITL_EXPIRED_NO_AUTO_APPROVE",
+    "full_rerun_baseline_credits": 314.0
+  },
+  "repair_tiers": [
+    {
+      "tier": "Tầng 0",
+      "name": "Tự vá tất định không gọi mô hình (0 credit)",
+      "cost": "0 credit",
+      "scope": "Cắt rò nháp tiếng Anh (Probe 3), gỡ thẻ [...] Eleven v4, bỏ tiền tố Vinsmart Future (Probe 4), sửa nhầm N7/N15 và vá lưới Safe-Zone."
+    },
+    {
+      "tier": "Tầng 1",
+      "name": "Sửa cục bộ 1 node bằng Node Viết",
+      "cost": "17 đến 30 credit",
+      "scope": "Viết lại tuyên bố vi phạm Luật 75/2025 (theo chuẩn 17 cr Probe 1) mà giữ nguyên toàn bộ media sạch, không chạy lại 314 cr toàn đồ thị."
+    },
+    {
+      "tier": "Tầng 2",
+      "name": "Cầu dao ngắt mạch và leo thang duyệt tay HITL",
+      "cost": "Trần 120 cr, tối đa 2 vòng",
+      "scope": "Phúc khảo vùng xám bằng Agent (88 cr) hoặc ngắt mạch OPEN chuyển hàng đợi HITL khi chi phí sinh lại media vượt trần (như Seedream 300 cr)."
+    }
+  ],
+  "workflow_meta": {
+    "filename": "cocoon-day4-self-correct-workflow.json",
+    "relative_path": "assets/day4/cocoon-day4-self-correct-workflow.json",
+    "node_count": 9,
+    "edge_count": 8,
+    "validation_errors": [],
+    "estimated_live_credits": "2 đến 5 cr (nhánh CLEAN) hoặc 20 đến 40 cr (nhánh tự sửa Tầng 1)"
+  }
+}

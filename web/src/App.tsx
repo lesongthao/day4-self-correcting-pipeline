@@ -1,210 +1,190 @@
 import { useEffect, useState } from "react";
-import { Download, FileJson, GitBranch, Layers, Moon, ShieldCheck, SlidersHorizontal, Sun, Wrench } from "lucide-react";
-import { Badge } from "@/components/ui/shadcn/badge";
-import { Button } from "@/components/ui/shadcn/button";
-import { Card, CardContent } from "@/components/ui/shadcn/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/shadcn/tabs";
-import { RepairStudioTab } from "@/components/RepairStudioTab";
-import { ArchitectureTab } from "@/components/ArchitectureTab";
-import { EconomicsTab } from "@/components/EconomicsTab";
-import { ContinuityTab } from "@/components/ContinuityTab";
-import { assetUrl, formatVnNumber, type PipelineReport } from "@/data/day4Data";
+import { initFlowbite } from "flowbite";
+import {
+  Activity,
+  GitBranch,
+  Moon,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sun,
+  Wrench,
+} from "lucide-react";
+import { BacklogRunsTab } from "@/components/BacklogRunsTab";
+import { LineageWorkflowTab } from "@/components/LineageWorkflowTab";
+import { OpsOverviewTab } from "@/components/OpsOverviewTab";
+import { SimulatorBreakerTab } from "@/components/SimulatorBreakerTab";
+import { formatVi, resolvePublicUrl } from "@/lib/repairUtils";
+import type {
+  Day4Contract,
+  RemediationRun,
+  RepairReport,
+  WorkflowDoc,
+} from "@/types";
 
-export default function App() {
-  const [dark, setDark] = useState(false);
-  const [activeTab, setActiveTab] = useState("studio");
-  const [report, setReport] = useState<PipelineReport | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+interface LoadedDay4 {
+  report: RepairReport;
+  runs: RemediationRun[];
+  contract: Day4Contract;
+  workflow: WorkflowDoc;
+}
+
+const TABS = [
+  { id: "overview", label: "Tổng quan và Cầu dao", icon: Activity },
+  { id: "backlog", label: "8 ca tự sửa Ngày 3", icon: Wrench },
+  { id: "simulator", label: "Mô phỏng Tự vá", icon: SlidersHorizontal },
+  { id: "lineage", label: "Workflow và Chuỗi bài", icon: GitBranch },
+] as const;
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<string>("overview");
+  const [dark, setDark] = useState<boolean>(false);
+  const [data, setData] = useState<LoadedDay4 | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
 
   useEffect(() => {
-    fetch(assetUrl("pipeline_report.json"))
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<PipelineReport>;
-      })
-      .then((data) => {
-        setReport(data);
-        setLoadError(null);
-      })
-      .catch((err: unknown) => {
-        setLoadError(err instanceof Error ? err.message : "Không tải được báo cáo.");
-      });
+    initFlowbite();
+  }, [activeTab, data]);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const [rRes, runsRes, conRes] = await Promise.all([
+          fetch(resolvePublicUrl("data/day4/repair_report.json")),
+          fetch(resolvePublicUrl("data/day4/remediation_runs.json")),
+          fetch(resolvePublicUrl("data/day4/day4_self_correct_contract.json")),
+        ]);
+        if (!rRes.ok || !runsRes.ok || !conRes.ok) {
+          throw new Error("Không thể tải dữ liệu đường ống tự sửa Ngày 4.");
+        }
+        const [report, runsPayload, contract]: [
+          RepairReport,
+          { runs: RemediationRun[] },
+          Day4Contract,
+        ] = await Promise.all([rRes.json(), runsRes.json(), conRes.json()]);
+
+        const wfRes = await fetch(resolvePublicUrl(report.workflow_meta.relative_path));
+        if (!wfRes.ok) {
+          throw new Error("Không tải được tệp workflow tự sửa Ngày 4.");
+        }
+        const workflow: WorkflowDoc = await wfRes.json();
+        if (active) {
+          setData({ report, runs: runsPayload.runs, contract, workflow });
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Lỗi tải dữ liệu Ngày 4.");
+        }
+      }
+    }
+    load();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleExportReport = () => {
-    if (!report) return;
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "day4_pipeline_report.json";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const s = report?.summary;
-
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
-              <ShieldCheck className="size-4" />
+    <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur-xs dark:border-gray-700 dark:bg-gray-800/95">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white">
+              <ShieldCheck className="size-3.5" />
+              Ngày 4
             </span>
-            <span className="text-sm font-semibold tracking-tight">Day 4: Pipeline tự sửa lỗi creative</span>
+            <div>
+              <h1 className="text-sm font-semibold leading-tight text-gray-900 sm:text-base dark:text-white">
+                Đường ống sáng tạo tự sửa lỗi 3 tầng (Cocoon Bí Đao)
+              </h1>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Học viên Lê Sông Thao (2A202603534), ưu tiên 0-Credit-First nối mạch Ngày 1, 2 và 3
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDark((d) => !d)}
-              aria-label={dark ? "Chuyển nền sáng" : "Chuyển nền tối"}
-            >
-              {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              <span className="hidden sm:inline">{dark ? "Sáng" : "Tối"}</span>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={assetUrl("day4_self_correcting_workflow.json")} download>
-                <FileJson className="size-4" />
-                <span className="hidden sm:inline">Workflow</span>
-              </a>
-            </Button>
-            <Button size="sm" onClick={handleExportReport} disabled={!report}>
-              <Download className="size-4" />
-              <span className="hidden sm:inline">Xuất JSON</span>
-            </Button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setDark((prev) => !prev)}
+            aria-label="Chuyển chế độ sáng hoặc tối"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-x-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium whitespace-nowrap text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+          >
+            {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            {dark ? "Giao diện sáng" : "Giao diện tối"}
+          </button>
         </div>
+
+        <nav
+          aria-label="Điều hướng vận hành Ngày 4"
+          role="tablist"
+          className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pb-3 sm:flex-nowrap sm:overflow-x-auto sm:px-6"
+        >
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-x-2 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap sm:text-sm ${
+                  active
+                    ? "bg-emerald-600 text-white"
+                    : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                }`}
+              >
+                <Icon className="size-4 shrink-0" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-7 px-4 py-8 sm:px-6">
-        <section className="space-y-5">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">Phương án A: Nối tiếp Challenge 0 đến Day 3</Badge>
-              <Badge variant="outline">6 ca sửa thật trên ảnh rom&nd và âm thanh</Badge>
-            </div>
-            <h1 className="max-w-3xl text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Đường ống tự phát hiện và tự sửa lỗi creative 3 tầng
-            </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              Ưu tiên tiền xử lý và tự sửa xác định bằng mã với 0 credit trước khi gọi mô hình tái sinh có khóa cache đồ thị và cầu chì dừng cứng ở 2 lượt thử.
-            </p>
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {error ? (
+          <div className="rounded-lg border border-red-200 bg-white p-5 text-sm text-red-700 dark:border-red-900/50 dark:bg-gray-800 dark:text-red-400">
+            {error}
           </div>
-
-          {s && (
-            <div className="num-tabular grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Card>
-                <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground">Tự sửa Tầng 1 (0 cr)</p>
-                  <p className="mt-1 text-2xl font-bold text-foreground">
-                    {s.tier1_auto_fixed}/{s.total_cases - s.tier2_hitl_escalated}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Đạt chuẩn sau 1 lượt sửa</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground">Tiết kiệm chi phí sửa</p>
-                  <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                    -{formatVnNumber(s.credits_savings_pct, 1)}%
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {formatVnNumber(s.total_credits_pipeline, 1)} / {formatVnNumber(s.total_credits_naive)} cr
-                  </p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground">Trung vị tốc độ xử lý</p>
-                  <p className="mt-1 text-2xl font-bold text-foreground">
-                    {formatVnNumber(s.median_tier1_elapsed_ms, 1)} ms
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Đo cục bộ thuần CPU</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground">Cầu chì vòng lặp</p>
-                  <p className="mt-1 text-2xl font-bold text-foreground">N ≤ 2</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {s.tier2_hitl_escalated} ca đẩy duyệt tay HITL
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-        </section>
-
-        {loadError && (
-          <Card>
-            <CardContent className="p-4 text-sm text-rose-600 dark:text-rose-400">
-              Không tải được dữ liệu báo cáo ({loadError}). Vui lòng tải lại trang.
-            </CardContent>
-          </Card>
-        )}
-
-        {report && (
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
-            <TabsList className="grid w-full grid-cols-2 items-stretch gap-1.5 rounded-xl border border-border bg-muted/80 p-1.5 group-data-[orientation=horizontal]/tabs:h-auto sm:grid-cols-4">
-              <TabsTrigger
-                value="studio"
-                className="h-auto gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-sm dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-foreground dark:data-[state=active]:text-background sm:text-sm"
-              >
-                <Wrench className="size-4" />
-                <span>1. Phòng tự sửa</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="arch"
-                className="h-auto gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-sm dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-foreground dark:data-[state=active]:text-background sm:text-sm"
-              >
-                <Layers className="size-4" />
-                <span>2. Kiến trúc 3 tầng</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="econ"
-                className="h-auto gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-sm dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-foreground dark:data-[state=active]:text-background sm:text-sm"
-              >
-                <SlidersHorizontal className="size-4" />
-                <span>3. Chi phí và cầu chì</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="continuity"
-                className="h-auto gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:shadow-sm dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-foreground dark:data-[state=active]:text-background sm:text-sm"
-              >
-                <GitBranch className="size-4" />
-                <span>4. Mạch C0 đến D4</span>
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="studio">
-              <RepairStudioTab cases={report.cases} />
-            </TabsContent>
-            <TabsContent value="arch">
-              <ArchitectureTab harnessMap={report.defect_harness_map} />
-            </TabsContent>
-            <TabsContent value="econ">
-              <EconomicsTab cases={report.cases} />
-            </TabsContent>
-            <TabsContent value="continuity">
-              <ContinuityTab />
-            </TabsContent>
-          </Tabs>
+        ) : !data ? (
+          <div className="rounded-lg border border-gray-200 bg-white p-5 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
+            Đang nạp dữ liệu đường ống tự sửa Ngày 4...
+          </div>
+        ) : (
+          <>
+            {activeTab === "overview" && (
+              <OpsOverviewTab report={data.report} onJumpTab={setActiveTab} />
+            )}
+            {activeTab === "backlog" && <BacklogRunsTab runs={data.runs} />}
+            {activeTab === "simulator" && <SimulatorBreakerTab />}
+            {activeTab === "lineage" && (
+              <LineageWorkflowTab
+                report={data.report}
+                contract={data.contract}
+                workflow={data.workflow}
+              />
+            )}
+          </>
         )}
       </main>
 
-      <footer className="mt-10 border-t border-border py-5 text-xs text-muted-foreground">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
-          <span>Lê Sông Thao, Challenge Day 4 (Phương án A)</span>
-          <span>Số liệu đơn giá từ nhật ký thực nghiệm Vita Dream ngày 22/12/2026</span>
+      <footer className="mt-10 border-t border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:text-gray-400">
+          <span>Báo cáo Ngày 4, lược đồ day4-self-correct-contract/v1.</span>
+          <span className="tabular-nums">
+            {data
+              ? `${data.report.summary_metrics.zero_credit_repaired}/${data.report.summary_metrics.backlog_processed} ca tự vá 0 credit, tiết kiệm ${formatVi(data.report.summary_metrics.credit_saving_pct, 2)}% chi phí sửa.`
+              : "Đang nạp dữ liệu vận hành."}
+          </span>
         </div>
       </footer>
     </div>
   );
 }
+
+export default App;

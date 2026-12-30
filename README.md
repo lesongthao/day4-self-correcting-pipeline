@@ -1,27 +1,25 @@
-# Day 4: Self-Correcting Creative Pipeline
+# Day 4: Đường Ống Sáng Tạo Tự Sửa Lỗi 3 Tầng (0-Credit-First & Cầu Dao Ngắt Mạch)
 
-Giải pháp **Phương án A** cho Day 4 (*Build a pipeline that can independently detect and correct defects in its own generated creatives*), khép kín mạch xuyên suốt từ **Challenge 0 → Day 1 (`rom&nd`) → Day 2 (Agent Harness) → Day 3 (Eval System) → Day 4 (Self-Correction)**.
+Hệ thống tự phát hiện, tự vá lỗi và ngắt mạch bảo vệ chi phí cho dây chuyền sản xuất nội dung **Cocoon Bí Đao** trên **Vita Dream**, được xây dựng mới hoàn toàn từ đầu và nối mạch trực tiếp từ Ngày 1, Ngày 2 và backlog 8 ca lỗi của Ngày 3.
 
-## Kiến trúc 3 tầng ưu tiên 0 credit
-- **Tầng 0 (Pre-Gen Auto-Sanitizer, `0 cr`):** Đồng bộ tỉ lệ node `Video` theo khung hình đầu, lọc chỉ dẫn diễn xuất `[...]` trước khi gửi TTS, rà/thay cụm claim quảng cáo rủi ro VN và chọn biến thể logo `dark_bg`/`light_bg`.
-- **Tầng 1 (Deterministic Sandbox Auto-Repair, `0 cr`):** 6 toán tử chạy thật bằng `Pillow`, `NumPy` và `wave` sửa trực tiếp trên ảnh `rom&nd` (Day 1) và mẫu VSF/WAV (Challenge 0/Day 2):
-  1. Căn khung Shopee Mall `1:1` (`48,0% → 86,0%` cạnh khung).
-  2. Dịch chuyển bố cục thoát vùng nút TikTok `9:16` (`36,9% → 0,0%` bị che).
-  3. Hiệu chỉnh sắc son `CIEDE2000 ΔE00` (`7,02 → 0,50`).
-  4. Sửa tương phản chữ/logo VSF (`WCAG 1,1:1 → 19,1:1`) và khối màu lạc bảng (`100% → 0%`).
-  5. Cắt bỏ viền đen letterbox `9:16` trên khung hình Veo (`29,0% → 0,0%`).
-  6. Khử cắt biên WAV bằng soft-limiter `tanh` (`-0,45 dBFS → -1,80 dBFS`).
-- **Tầng 2 (Partial Replay + Circuit Breaker `N <= 2`):** Với lỗi hình học nắp vòm không sửa pixel được (Ca 7, mô phỏng điểm VLM minh bạch), hệ thống giữ cache SHA-256 cho `4/5` node trước, thử 2 bản vá tham số/model, chạm trần `2/2` thì dừng hẳn và xuất ảnh khoanh vùng `HITL` + JSON `vita-qa-report/v2`.
+## Thành phần chính
 
-## Chạy cục bộ
+1. **Cầu nối liên thông Day 1 -> Day 2 -> Day 3 (`repair_pipeline/upstream_bridge.py`):** Đọc trực tiếp hợp đồng Ngày 1 (`314 cr` sống), Ngày 2 (`10/10` giả thuyết, `167 cr` sống từ 4 Probe) và backlog 8 ca lỗi/vùng xám từ Ngày 3 (`Judge V2 Kappa = 1,000`).
+2. **Động cơ tự sửa 3 tầng (`repair_pipeline/remediation_engine.py`):**
+   - **Tầng 0 (`0 credit`):** Tự vá tất định 5/8 ca lỗi gồm rò nháp tiếng Anh Probe 3 (`VID-04`), lệch thương hiệu workspace Probe 4 (`VID-05`), trộn `N7/N15` (`VID-06`), thẻ `[...]` Eleven v4 (`VID-07`) và va chạm Safe-Zone (`VID-08`).
+   - **Tầng 1 (`17 cr`):** Sửa cục bộ lời thoại vi phạm Luật 75/2025 (`VID-02`) bằng đúng chuẩn chi phí Probe 1, giữ nguyên media sạch.
+   - **Tầng 2 (Cầu dao `max_retries = 2`, trần `120 cr`, cấm lặp `NO_PROGRESS_LOOP`):** Phúc khảo ca vùng xám `VID-12` (`88 cr`) và ngắt mạch `OPEN` chuyển hàng đợi duyệt tay HITL cho `VID-01` (vượt trần `120 cr` nếu tự sinh lại ảnh `300 cr`).
+   - Tổng chi phí sửa cả 8 ca: `105 cr` so với `2.512 cr` chạy lại toàn đồ thị (`8 × 314 cr`) -> tiết kiệm **`95,82%`**.
+3. **Sổ cái lũy đẳng SQLite WAL (`repair_pipeline/ledger.py`):** Bọc `contextlib.closing()` an toàn trên Windows, tính khóa `SHA-256` để trả lại biên nhận cũ ở `0 credit` khi gọi lặp.
+4. **Đồ thị tự sửa chuẩn `pam.workflow` v1 (`assets/day4/cocoon-day4-self-correct-workflow.json`):** 9 bước / 8 cạnh (0 lỗi tĩnh, 0 chu trình vô hạn), sẵn sàng nạp kiểm chứng sống trên `dream.vita.day`.
+5. **Hợp đồng bàn giao Ngày 5 đến Ngày 8 (`data/day4/day4_self_correct_contract.json`).**
+
+## Kiểm thử và đóng gói cục bộ
 
 ```powershell
-python -X utf8 -B -m self_correct.build_demo
-python -X utf8 -B -m pytest -q
+python -X utf8 -B -m repair_pipeline.build_artifacts
+python -X utf8 -B -m pytest -v
 cd web
 npm ci
-npm run dev
+npm run build
 ```
-
-## Tệp Workflow tích hợp Vita Dream
-`web/public/day4_self_correcting_workflow.json` tuân thủ schema `kind: "pam.workflow", version: 1` (12 node, đủ nhánh `then`/`else` ở cả 3 cổng `if`, không có chu trình), nhập trực tiếp qua nút **Workflow → + Tạo mới → Nhập JSON**.

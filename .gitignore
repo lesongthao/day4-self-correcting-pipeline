@@ -1,8 +1,18 @@
-node_modules/
-web/node_modules/
-web/dist/
 __pycache__/
-.pytest_cache/
 *.pyc
+.pytest_cache/
 .env
 .env.*
+.DS_Store
+Thumbs.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Web React + Vite generated files
+web/node_modules/
+web/dist/
+
+# Synced copies from single source of truth
+web/public/assets/day4/
+web/public/data/day4/
