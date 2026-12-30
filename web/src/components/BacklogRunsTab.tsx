@@ -68,7 +68,7 @@ export function BacklogRunsTab({ runs }: BacklogRunsTabProps) {
       </div>
 
       <div className="grid lg:grid-cols-12">
-        <div className="overflow-x-auto border-b border-gray-200 lg:col-span-7 lg:border-r lg:border-b-0 dark:border-gray-700">
+        <div className="min-w-0 overflow-x-auto border-b border-gray-200 lg:col-span-7 lg:border-r lg:border-b-0 dark:border-gray-700">
           <table className="w-full text-left text-xs text-gray-600 dark:text-gray-200">
             <thead className="bg-gray-50 text-gray-700 dark:bg-gray-700/60 dark:text-gray-200">
               <tr>
@@ -124,7 +124,7 @@ export function BacklogRunsTab({ runs }: BacklogRunsTabProps) {
           </table>
         </div>
 
-        <div className="space-y-4 p-5 lg:col-span-5">
+        <div className="min-w-0 space-y-4 p-5 lg:col-span-5">
           {active ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -34,7 +34,7 @@ export function LineageWorkflowTab({ report, contract, workflow }: LineageWorkfl
     {
       day: "Ngày 3",
       title: `Kiểm định Video 3 tầng (Judge V2 Kappa ${formatVi(report.upstream.day3.judge_v2_kappa, 3)})`,
-      detail: `Chấm 12 ca thực chiến, hiệu chuẩn Wilson CI và Paired Bootstrap (p = 0,0005), xuất backlog ${report.upstream.day3.backlog_count} ca lỗi sang Ngày 4.`,
+      detail: `Chấm 12 ca thực chiến, hiệu chuẩn Wilson CI và Paired Bootstrap (p = ${formatVi(report.upstream.day3.paired_bootstrap_p_value ?? 0.001, 4)}), xuất backlog ${report.upstream.day3.backlog_count} ca lỗi sang Ngày 4.`,
     },
     {
       day: "Ngày 4",
@@ -77,7 +77,7 @@ export function LineageWorkflowTab({ report, contract, workflow }: LineageWorkfl
         </div>
 
         <div className="grid gap-5 p-5 lg:grid-cols-12">
-          <div className="overflow-x-auto rounded-lg border border-gray-200 bg-gray-50 p-3 lg:col-span-8 dark:border-gray-700 dark:bg-gray-900/60">
+          <div className="min-w-0 overflow-x-auto rounded-lg border border-gray-200 bg-gray-50 p-3 lg:col-span-8 dark:border-gray-700 dark:bg-gray-900/60">
             <svg viewBox="0 0 2060 540" className="h-[310px] w-full min-w-[700px]">
               {edges.map((edge) => {
                 const s = nodeMap.get(edge.source);
@@ -153,7 +153,7 @@ export function LineageWorkflowTab({ report, contract, workflow }: LineageWorkfl
             </svg>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-lg bg-gray-50 p-4 lg:col-span-4 dark:bg-gray-900/60">
+          <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-gray-50 p-4 lg:col-span-4 dark:bg-gray-900/60">
             <div className="flex items-center gap-2 text-xs font-semibold text-gray-900 dark:text-white">
               <GitBranch className="size-4 text-emerald-600 dark:text-emerald-400" />
               Chi tiết bước: {selectedNode?.id}

@@ -27,6 +27,7 @@ FALLBACK_DAY123_SNAPSHOT: dict[str, Any] = {
     "day3": {
         "schema": "day3-video-eval-contract/v1",
         "judge_v2_kappa": 1.0,
+        "paired_bootstrap_p_value": 0.001,
         "backlog_count": 8,
         "failure_backlog": [
             {"case_id": "VID-01", "origin": "DAY1_LIVE_MEDIA", "sku_id": "CCN-WM-MW500", "verdict": "BLOCK", "total_score": 59},
@@ -98,6 +99,7 @@ def load_upstream_lineage(project_root: Path) -> dict[str, Any]:
         snap["day3"] = {
             "schema": d3.get("schema", "day3-video-eval-contract/v1"),
             "judge_v2_kappa": d3.get("calibration_gate", {}).get("judge_v2_kappa", 1.0),
+            "paired_bootstrap_p_value": d3.get("calibration_gate", {}).get("paired_bootstrap_p_value", 0.001),
             "backlog_count": len(enriched_backlog),
             "failure_backlog": enriched_backlog,
         }

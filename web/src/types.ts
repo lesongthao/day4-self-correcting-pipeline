@@ -52,6 +52,7 @@ export interface RepairReport {
     day3: {
       schema: string;
       judge_v2_kappa: number;
+      paired_bootstrap_p_value?: number;
       backlog_count: number;
     };
   };

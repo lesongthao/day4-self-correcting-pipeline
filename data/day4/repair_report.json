@@ -28,6 +28,7 @@
     "day3": {
       "schema": "day3-video-eval-contract/v1",
       "judge_v2_kappa": 1.0,
+      "paired_bootstrap_p_value": 0.001,
       "backlog_count": 8
     }
   },

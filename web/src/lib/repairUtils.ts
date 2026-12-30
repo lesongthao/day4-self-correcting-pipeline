@@ -46,7 +46,14 @@ export function simulateTier0Repair(input: string): BrowserPatchResult {
   let patched = input;
   const actions: string[] = [];
 
-  const cotRx = /^\s*(?:hmm,\s*need to be under \d+ words\.*|wait,\s*let me[^.\n]*\.+)\s*/i;
+  const thinkRx = /<think>[\s\S]*?<\/think>\s*/gi;
+  if (thinkRx.test(patched)) {
+    patched = patched.replace(thinkRx, "");
+    actions.push("Cắt sạch khối thẻ <think>...</think> ở Tầng 0.");
+  }
+
+  const cotRx =
+    /^\s*(?:(?:hmm|wait|okay)\s*,[^.\n]*\.+|thinking\s*:[^.\n]*\.+|let me count[^.\n]*\.+)\s*/i;
   if (cotRx.test(patched)) {
     patched = patched.replace(cotRx, "");
     actions.push("Cắt đoạn nháp tiếng Anh ở đầu lời thoại (lỗi Probe 3).");
@@ -58,16 +65,26 @@ export function simulateTier0Repair(input: string): BrowserPatchResult {
     actions.push("Loại thẻ chỉ dẫn diễn xuất [...] trước khi gửi Eleven v4.");
   }
 
-  const wsRx = /theo bộ nhận diện\s+vinsmart future\s*,?\s*/gi;
+  const wsRx =
+    /^\s*(?:theo bộ nhận diện|theo chuẩn|sản phẩm từ|thương hiệu)\s+(?:vinsmart future|vinfast|vingroup|vinhomes)\s*[,:-]?\s*/i;
   if (wsRx.test(patched)) {
     patched = patched.replace(wsRx, "");
-    actions.push("Gỡ tiền tố thương hiệu workspace Vinsmart Future (lỗi Probe 4).");
+    actions.push("Gỡ tiền tố thương hiệu workspace ngoài Cocoon (lỗi Probe 4).");
   }
 
-  const skuRx = /15\s*%\s*niacinamide\s+giá niêm yết\s+486\.?000\s*đ/gi;
-  if (skuRx.test(patched) && stripViAccents(patched).includes("n7")) {
-    patched = patched.replace(skuRx, "7% Niacinamide giá niêm yết 295.000 đ");
-    actions.push("Khớp lại nồng độ 7% Niacinamide và giá 295.000 đ cho mã N7.");
+  if (/\bn7\b/i.test(stripViAccents(patched))) {
+    let skuFixed = false;
+    if (/\b15\s*%\s*niacinamide\b/i.test(patched)) {
+      patched = patched.replace(/\b15\s*%\s*niacinamide\b/gi, "7% Niacinamide");
+      skuFixed = true;
+    }
+    if (/486\.?000\s*(?:đ|d|vnd)?|486\s*k\b/i.test(patched)) {
+      patched = patched.replace(/486\.?000\s*(?:đ|d|vnd)?|486\s*k\b/gi, "295.000 đ");
+      skuFixed = true;
+    }
+    if (skuFixed) {
+      actions.push("Khớp lại nồng độ 7% Niacinamide và giá 295.000 đ cho mã N7.");
+    }
   }
 
   patched = patched.replace(/\s+/g, " ").trim();
@@ -77,14 +94,37 @@ export function simulateTier0Repair(input: string): BrowserPatchResult {
 
   const norm = stripViAccents(patched);
   const remainingDefects: string[] = [];
-  if (/\b(dac tri mun|tri mun tan goc|tri mun|chua mun|het mun 100\s*%)/.test(norm)) {
+  if (
+    /(?<!khong )\b(dac tri mun|tri mun tan goc|tri dut diem mun|tri mun|chua mun|dieu tri mun|diet mun|xoa sach mun|thay the thuoc)\b/.test(
+      norm,
+    )
+  ) {
     remainingDefects.push("G0-LEGAL-MED (Cần Tầng 1 Node Viết sửa tuyên bố y tế)");
   }
-  if (/\b(vinsmart future|vinfast|vingroup)\b/.test(norm)) {
+  if (/\b(het mun|sach tham|tri mun(?: tan goc)?|trang bat tong)\s+(?:chi\s+)?sau\s+\d+\s*(gio|ngay|tuan)\b/.test(norm)) {
+    remainingDefects.push("G0-LEGAL-TIME (Cam kết mốc thời gian cần Tầng 1 viết lại)");
+  }
+  if (/\b(?:sach mun 100\s*%|het mun 100\s*%|hieu qua 100\s*%|vinh vien\b|so 1 viet nam\b)/.test(norm)) {
+    remainingDefects.push("G0-LEGAL-ABS (Khẳng định tuyệt đối cần Tầng 1 viết lại)");
+  }
+  if (/(?<!khong )(?<!khong co )\b(chua con|co con kho|chua paraben|chua dau khoang)\b/.test(norm)) {
+    remainingDefects.push("G0-FOUR-FREE (Mâu thuẫn 4 Không cần Tầng 1 viết lại)");
+  }
+  if (/(?:\bhmm\s*,|\bthinking\s*:|\bwait\s*,\s*let me\b|\bneed to be under \d+ words\b|<think>)/.test(norm)) {
+    remainingDefects.push("G0-COT-LEAK");
+  }
+  if (/\b(vinsmart future|vinfast|vingroup|vinhomes)\b/.test(norm)) {
     remainingDefects.push("G0-BRAND-LOCK");
   }
   if (/\[[^\]]{2,80}\]/.test(norm)) {
     remainingDefects.push("G0-TTS-TAG");
+  }
+  if (
+    /\b(?:n7.{0,55}?(?:15\s*%|486\.?000(?:\s*d|\s*vnd|\b)|486\s*k\b)|n15.{0,55}?(?:7\s*%|295\.?000(?:\s*d|\s*vnd|\b)|295\s*k\b))/.test(
+      norm,
+    )
+  ) {
+    remainingDefects.push("G0-SKU-MIX");
   }
 
   return {
